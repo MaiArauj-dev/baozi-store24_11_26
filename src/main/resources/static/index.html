@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <title>Baozi Store — Menu Inicial</title>
+  <style>
+    body { font-family: Arial, sans-serif; max-width: 820px; margin: 30px auto; padding: 0 16px; background: #f7f7f7; }
+    .card { background: #fff; padding: 16px; border-radius: 8px; margin-bottom: 18px; box-shadow: 0 1px 4px rgba(0,0,0,0.08); }
+    input, select, button { padding: 8px; margin: 4px 0; }
+    button { cursor: pointer; }
+    pre { background: #1e1e1e; color: #dcdcdc; padding: 12px; border-radius: 6px; overflow-x: auto; }
+  </style>
+</head>
+<body>
+  <h1>Baozi Store — Controle Básico</h1>
+
+  <div class="card">
+    <h2>Cadastrar Produto</h2>
+    <form id="form-produto">
+      <input type="text" id="prod-nome" placeholder="Nome (ex: Baozi de Carne)" required />
+      <input type="number" step="0.01" min="0" id="prod-preco" placeholder="Preço (ex: 12.50)" required />
+      <input type="number" min="0" value="0" id="prod-estoque" placeholder="Qtd. em estoque" required />
+      <button type="submit">Salvar Produto</button>
+    </form>
+  </div>
+
+  <div class="card">
+    <h2>Cadastrar Cliente</h2>
+    <form id="form-cliente">
+      <input type="text" id="cli-nome" placeholder="Nome do cliente" required />
+      <input type="date" id="cli-data" required />
+      <button type="submit">Salvar Cliente</button>
+    </form>
+  </div>
+
+  <div class="card">
+    <h2>Registrar Pedido</h2>
+    <form id="form-pedido">
+      <input type="number" id="ped-cliente-id" placeholder="ID do Cliente" required />
+      <input type="number" id="ped-produto-id" placeholder="ID do Produto" required />
+      <input type="number" id="ped-quantidade" placeholder="Quantidade" min="1" required />
+      <button type="submit">Registrar Pedido</button>
+    </form>
+  </div>
+
+  <div class="card">
+    <h2>Consultas Rápidas</h2>
+    <button onclick="listar('/produtos')">Listar Produtos</button>
+    <button onclick="listar('/clientes')">Listar Clientes</button>
+    <button onclick="listar('/pedidos')">Listar Pedidos</button>
+    <pre id="saida">Clique em um botão para ver os registros...</pre>
+  </div>
+
+  <script>
+    const saida = document.getElementById("saida");
+    document.getElementById("cli-data").valueAsDate = new Date();
+
+    async function formatarResposta(res) {
+      const texto = await res.text();
+      try {
+        const json = JSON.parse(texto);
+        return JSON.stringify(json, null, 2);
+      } catch {
+        return texto;
+      }
+    }
+
+    async function listar(rota) {
+      const res = await fetch(rota);
+      saida.textContent = await formatarResposta(res);
+    }
+
+    document.getElementById("form-produto").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const body = {
+        nome: document.getElementById("prod-nome").value,
+        preco: parseFloat(document.getElementById("prod-preco").value),
+        quantidadeEstoque: parseInt(document.getElementById("prod-estoque").value, 10)
+      };
+      const res = await fetch("/produtos", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body)
+      });
+      saida.textContent = await formatarResposta(res);
+      e.target.reset();
+      document.getElementById("prod-estoque").value = 0;
+    });
+
+    document.getElementById("form-cliente").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const body = {
+        nome: document.getElementById("cli-nome").value,
+        clienteDesde: document.getElementById("cli-data").value
+      };
+      const res = await fetch("/clientes", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body)
+      });
+      saida.textContent = await formatarResposta(res);
+      e.target.reset();
+      document.getElementById("cli-data").valueAsDate = new Date();
+    });
+
+    document.getElementById("form-pedido").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const body = {
+        clienteId: parseInt(document.getElementById("ped-cliente-id").value, 10),
+        produtoId: parseInt(document.getElementById("ped-produto-id").value, 10),
+        quantidade: parseInt(document.getElementById("ped-quantidade").value, 10)
+      };
+      const res = await fetch("/pedidos", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body)
+      });
+      saida.textContent = await formatarResposta(res);
+      e.target.reset();
+    });
+  </script>
+</body>
+</html>
